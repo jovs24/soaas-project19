@@ -1,0 +1,4 @@
+timestamp,label,endpoint,clients,rate_per_client,duration_s,requests,successful,failed,error_pct,mean_ms,p50_ms,p95_ms,max_ms,throughput_rps
+2026-12-02T04:22:54,peak,/health,5,1.0,60,300,300,0,0.0,37.125,16.73,40.494,964.802,4.999
+2026-12-02T04:24:34,ordinary,/health,1,1.0,60,60,60,0,0.0,28.757,28.078,37.299,256.795,1.0
+2026-12-02T04:26:08,protected,/summary,1,1.0,60,60,60,0,0.0,37.498,35.051,62.07,85.305,1.0
