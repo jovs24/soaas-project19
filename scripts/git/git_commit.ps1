@@ -7,7 +7,8 @@ if (-not (Test-Path .git)) {
     if (-not (git config user.email)) { git config user.email "jovenmargen@users.noreply.github.com" }
 }
 git add -A
-git commit -m $Message | Out-Host
+$trailer = "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`nClaude-Session: https://claude.ai/code/session_01Cj9zkhZE74wYES6bxA56nX"
+git commit -m $Message -m $trailer | Out-Host
 if ($Tag) { git tag -f -a $Tag -m $Message | Out-Null; Write-Host "Tagged $Tag" }
 Write-Host ""
 Write-Host ("Branch: " + (git branch --show-current) + "   Commit: " + (git rev-parse --short HEAD))

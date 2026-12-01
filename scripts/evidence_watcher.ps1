@@ -14,6 +14,7 @@ public class Win {
   [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
   [DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, uint f, UIntPtr e);
   [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+  [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
 }
 "@
 [Win]::SetProcessDPIAware() | Out-Null
@@ -33,6 +34,14 @@ function Focus-Window([string]$title) {
     [Win]::keybd_event(0x12, 0, 0, [UIntPtr]::Zero)      # Alt down: lets a background process take focus
     [Win]::SetForegroundWindow($h) | Out-Null
     [Win]::keybd_event(0x12, 0, 2, [UIntPtr]::Zero)      # Alt up
+    Start-Sleep -Milliseconds 400
+    if ([Win]::GetForegroundWindow() -ne $h) {             # still behind another window:
+        [Win]::ShowWindow($h, 6) | Out-Null                # minimize, then restore, to raise it
+        Start-Sleep -Milliseconds 400
+        [Win]::ShowWindow($h, 9) | Out-Null
+        [Win]::SetForegroundWindow($h) | Out-Null
+    }
+    if ([Win]::GetForegroundWindow() -ne $h) { Write-Host "  could not bring '$title' to the front" }
 }
 
 while ($true) {
