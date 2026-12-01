@@ -27,7 +27,7 @@ Flutter Web (Chrome)  ──JSON over HTTP/HTTPS──▶  Python API (127.0.0.1
 | Folder | Contents |
 |---|---|
 | `database/` | `schema.sql` (tables), `sample_data.sql` (fictional slots and organizations) |
-| `backend/` | `server.py` (API), `db.py`, `seed.py` (demo accounts), `test_api.py` (30 tests), `test_security.py` (11 checks) |
+| `backend/` | `server.py` (API), `db.py`, `seed.py` (demo accounts), `test_api.py` (31 tests), `test_security.py` (11 checks) |
 | `flutter_web/` | Flutter Web client, widget test, browser integration test |
 | `scripts/` | Week 16 load test, health monitor, resource monitor, MySQL backup/restore |
 | `docs/week13` … `docs/week17` | Weekly design notes, plans, OpenAPI spec |
@@ -84,7 +84,7 @@ Full spec: `docs/week17/W17_OPENAPI.yaml`.
 
 ```powershell
 cd backend
-python -m unittest -v test_api.py      # 30 tests, uses a separate soaas_test database
+python -m unittest -v test_api.py      # 31 tests, uses a separate soaas_test database
 python test_security.py                # 11 checks against the running server
 cd ..\flutter_web
 flutter test                           # 2 widget tests

@@ -16,7 +16,7 @@
 | R10 | Local CORS preflight only | T27 | Flutter in Chrome |
 | R11 | Flutter states | widget tests, integration test | E11–E21 |
 
-## Automated API suite — `backend/test_api.py` (30 cases)
+## Automated API suite — `backend/test_api.py` (31 cases)
 
 | ID | Condition | Expected |
 |---|---|---|
@@ -50,8 +50,9 @@
 | T28 | Overlapping venue booking | 409 |
 | T29 | Admin assigns student as approved | approved, assigned student |
 | T30 | Student views other's reservation | purpose hidden, name visible |
+| T31 | Static-file path traversal (`/../backend/.env.local`, encoded `%2e%2e`) | 404, file not served |
 
-Run: `cd backend; python -m unittest -v test_api.py` — needs MySQL running; it builds a throw-away `soaas_test` database.
+Run: `cd backend; python -m unittest -v test_api.py` (or `scripts/run/20_api_tests.ps1`) — needs MySQL running; it builds a throw-away `soaas_test` database.
 
 ## Hardening already in the code
 
