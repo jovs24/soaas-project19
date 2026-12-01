@@ -2,14 +2,15 @@
 
 | Task | Frequency | How |
 |---|---|---|
-| Database backup | Weekly and before every schema change | `scripts/backup_db.ps1` |
-| Restore rehearsal | Monthly | `backup_db.ps1 -RestoreTo soaas_restore_check` |
-| Regression tests | Before every commit/merge | `python -m unittest -v test_api.py`, `flutter test` |
+| Database backup | Weekly and before every schema change | `scripts/backup_db.ps1` or `scripts/run/35_backup_restore.ps1` |
+| Restore rehearsal | Monthly | `scripts/run/35_backup_restore.ps1` (restores into `soaas_restore_check`, compares row counts, drops it) |
+| Regression tests | Before every commit/merge | `scripts/run/20_api_tests.ps1` (31 tests), `23_flutter_test.ps1`, `24_flutter_analyze.ps1` |
 | Security smoke | After auth or route changes | `python test_security.py` |
 | Release expired reservations | Daily (manual button or scheduled task calling `/automation/release-expired`) | Admin dashboard |
 | Review `manual_review` events | Daily | Event log page |
-| Dependency updates | Each semester | `pip list --outdated`, `flutter pub outdated` |
+| Dependency updates | Each semester | `pip list --outdated`, `flutter pub outdated`; rerun `flutter analyze` (a framework deprecation was found and fixed in Week 17) |
 | Log review | Weekly | `backend/logs/server.log` (contains paths only) |
+| API documentation check | After any route change | `scripts/run/37_openapi_check.ps1` (spec vs code) |
 | Account review | Each semester | Deactivate graduated students (`users.is_active = 0`) |
 
 ## Adding a new feature

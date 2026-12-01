@@ -7,7 +7,7 @@
 //
 // The third test logs in against the RUNNING backend and is skipped when no
 // password is supplied. The password is passed at run time, never committed.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:soaas_web/api.dart';
