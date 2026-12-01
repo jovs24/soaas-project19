@@ -1,0 +1,49 @@
+{
+  // One-click tasks: Terminal > Run Task...
+  "version": "2.0.0",
+  "options": {
+    "shell": { "executable": "powershell.exe", "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command"] },
+    "env": { "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1" }
+  },
+  "presentation": { "reveal": "always", "panel": "dedicated", "clear": true, "showReuseMessage": false },
+  "tasks": [
+    { "label": "00 Evidence: screenshot watcher", "type": "shell", "command": "& '${workspaceFolder}\\scripts\\evidence_watcher.ps1'", "isBackground": true, "problemMatcher": [], "presentation": { "reveal": "silent", "panel": "dedicated" } },
+    { "label": "01 Setup: show runtime versions", "type": "shell", "command": "& '${workspaceFolder}\\scripts\\setup\\versions.ps1'", "problemMatcher": [] },
+    { "label": "02 Setup: install Python packages", "type": "shell", "command": "python -m pip install -r '${workspaceFolder}\\backend\\requirements.txt'", "problemMatcher": [] },
+    { "label": "03 Setup: download and install Flutter SDK", "type": "shell", "command": "python '${workspaceFolder}\\scripts\\setup\\install_flutter.py'", "problemMatcher": [] },
+    { "label": "04 Setup: create MySQL database and demo accounts", "type": "shell", "command": "python '${workspaceFolder}\\scripts\\setup\\setup_db.py'", "problemMatcher": [] },
+    { "label": "05 Setup: Flutter web project (create + pub get)", "type": "shell", "command": "Set-Location '${workspaceFolder}\\flutter_web'; & \"$env:USERPROFILE\\Documents\\flutter\\bin\\flutter.bat\" config --enable-web; & \"$env:USERPROFILE\\Documents\\flutter\\bin\\flutter.bat\" create . --platforms=web --project-name soaas_web; & \"$env:USERPROFILE\\Documents\\flutter\\bin\\flutter.bat\" pub get", "problemMatcher": [] },
+
+    { "label": "10 Run: API server (HTTP)", "type": "shell", "command": "Set-Location '${workspaceFolder}\\backend'; python server.py", "isBackground": true, "problemMatcher": [] },
+    { "label": "11 Run: API server (HTTPS, mkcert)", "type": "shell", "command": "Set-Location '${workspaceFolder}\\backend'; $env:SOAAS_TLS_CERT = \"$env:USERPROFILE\\Documents\\soaas-certs\\localhost+1.pem\"; $env:SOAAS_TLS_KEY = \"$env:USERPROFILE\\Documents\\soaas-certs\\localhost+1-key.pem\"; python server.py", "isBackground": true, "problemMatcher": [] },
+    { "label": "12 Run: API server (10-second sessions)", "type": "shell", "command": "Set-Location '${workspaceFolder}\\backend'; $env:SOAAS_SESSION_SECONDS = '10'; python server.py", "isBackground": true, "problemMatcher": [] },
+    { "label": "13 Run: Flutter Web (localhost:5000)", "type": "shell", "command": "Set-Location '${workspaceFolder}\\flutter_web'; & \"$env:USERPROFILE\\Documents\\flutter\\bin\\flutter.bat\" run -d web-server --release --web-hostname localhost --web-port 5000", "isBackground": true, "problemMatcher": [] },
+    { "label": "14 Run: Flutter Web over HTTPS API (localhost:5000)", "type": "shell", "command": "Set-Location '${workspaceFolder}\\flutter_web'; & \"$env:USERPROFILE\\Documents\\flutter\\bin\\flutter.bat\" run -d web-server --release --web-hostname localhost --web-port 5000 --dart-define=SOAAS_API_BASE=https://localhost:8091", "isBackground": true, "problemMatcher": [] },
+
+    { "label": "20 Check: health (HTTP)", "type": "shell", "command": "curl.exe -s -w \"`nHTTP %{http_code}  time %{time_total}s`n\" http://127.0.0.1:8091/health", "problemMatcher": [] },
+    { "label": "21 Check: summary without token (expect 401)", "type": "shell", "command": "curl.exe -s -w \"`nHTTP %{http_code}`n\" http://127.0.0.1:8091/summary", "problemMatcher": [] },
+    { "label": "22 Check: student calls admin approve (expect 403)", "type": "shell", "command": "& '${workspaceFolder}\\scripts\\checks\\student_approve_403.ps1'", "problemMatcher": [] },
+    { "label": "23 Check: invalid input (expect 400)", "type": "shell", "command": "& '${workspaceFolder}\\scripts\\checks\\invalid_input_400.ps1'", "problemMatcher": [] },
+    { "label": "24 Check: Git ignore rules and status", "type": "shell", "command": "Set-Location '${workspaceFolder}'; git check-ignore -v backend/.env.local backend/logs/server.log backend/__pycache__/x.pyc; git status --short; git status", "problemMatcher": [] },
+    { "label": "25 Check: request log (path only)", "type": "shell", "command": "Get-Content '${workspaceFolder}\\backend\\logs\\server.log' -Tail 25", "problemMatcher": [] },
+    { "label": "26 Check: health (HTTPS)", "type": "shell", "command": "curl.exe -s -w \"`nHTTP %{http_code}`n\" https://localhost:8091/health", "problemMatcher": [] },
+
+    { "label": "30 Test: API regression suite (30 tests)", "type": "shell", "command": "Set-Location '${workspaceFolder}\\backend'; python -m unittest -v test_api.py", "problemMatcher": [] },
+    { "label": "31 Test: security smoke (11 checks)", "type": "shell", "command": "Set-Location '${workspaceFolder}\\backend'; python test_security.py", "problemMatcher": [] },
+    { "label": "32 Test: security smoke over HTTPS", "type": "shell", "command": "Set-Location '${workspaceFolder}\\backend'; python test_security.py https://localhost:8091", "problemMatcher": [] },
+    { "label": "33 Test: static hardening checks", "type": "shell", "command": "python '${workspaceFolder}\\scripts\\hardening_check.py'", "problemMatcher": [] },
+    { "label": "34 Test: Flutter widget tests", "type": "shell", "command": "Set-Location '${workspaceFolder}\\flutter_web'; & \"$env:USERPROFILE\\Documents\\flutter\\bin\\flutter.bat\" test", "problemMatcher": [] },
+    { "label": "35 Test: Flutter analyze", "type": "shell", "command": "Set-Location '${workspaceFolder}\\flutter_web'; & \"$env:USERPROFILE\\Documents\\flutter\\bin\\flutter.bat\" analyze", "problemMatcher": [] },
+
+    { "label": "40 Perf: ordinary workload (60 s)", "type": "shell", "command": "python '${workspaceFolder}\\scripts\\load_test.py' --label ordinary --clients 1 --duration 60", "problemMatcher": [] },
+    { "label": "41 Perf: peak workload (60 s)", "type": "shell", "command": "python '${workspaceFolder}\\scripts\\load_test.py' --label peak --clients 5 --duration 60", "problemMatcher": [] },
+    { "label": "42 Perf: protected /summary (60 s)", "type": "shell", "command": "python '${workspaceFolder}\\scripts\\load_test.py' --label protected --endpoint /summary --login STU-0001 --duration 60", "problemMatcher": [] },
+    { "label": "43 Perf: resource monitor (60 s)", "type": "shell", "command": "& '${workspaceFolder}\\scripts\\resource_monitor.ps1' -Port 8091 -Seconds 60", "problemMatcher": [] },
+    { "label": "44 Perf: peak + resource monitor together", "dependsOn": ["41 Perf: peak workload (60 s)", "43 Perf: resource monitor (60 s)"], "dependsOrder": "parallel", "problemMatcher": [] },
+    { "label": "45 Monitor: health checks (10 x 2 s)", "type": "shell", "command": "python '${workspaceFolder}\\scripts\\health_monitor.py' --samples 10 --interval 2", "problemMatcher": [] },
+    { "label": "46 Recovery: database backup + restore rehearsal", "type": "shell", "command": "python '${workspaceFolder}\\scripts\\setup\\backup_restore.py'", "problemMatcher": [] },
+    { "label": "47 Recovery: source rollback rehearsal (git archive)", "type": "shell", "command": "Set-Location '${workspaceFolder}'; $d = Join-Path $env:TEMP 'soaas_week15_check'; if (Test-Path $d) { Remove-Item $d -Recurse -Force }; git archive --format=zip -o \"$d.zip\" week15-hardened; Expand-Archive \"$d.zip\" $d -Force; Get-ChildItem $d\\backend\\server.py, $d\\database\\schema.sql, $d\\flutter_web\\lib\\main.dart | Select-Object FullName, Length; git branch --show-current", "problemMatcher": [] },
+
+    { "label": "50 Git: status and recent commits", "type": "shell", "command": "Set-Location '${workspaceFolder}'; git branch --show-current; git log --oneline -5; git tag; git status", "problemMatcher": [] }
+  ]
+}

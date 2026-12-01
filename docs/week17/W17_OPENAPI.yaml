@@ -1,0 +1,365 @@
+openapi: 3.0.3
+info:
+  title: SOAAS API
+  version: 1.0.0
+  description: >
+    Student Organization Activity Approval System. Local educational prototype.
+    Activity status flow: available -> reserved -> approved. All POST bodies must be
+    application/json (max 16 KB). Errors return {"ok": false, "error": "..."}.
+    Any other GET path serves the built Flutter Web app (flutter_web/build/web) from the same origin.
+servers:
+  - url: http://127.0.0.1:8091
+  - url: https://localhost:8091
+    description: Local HTTPS with mkcert certificate
+security:
+  - bearerAuth: []
+tags:
+  - name: Auth
+  - name: Activities
+  - name: Approval
+  - name: Automation
+  - name: Reports
+paths:
+  /health:
+    get:
+      tags: [Reports]
+      security: []
+      summary: Service and database health
+      responses:
+        "200": {description: Healthy, content: {application/json: {schema: {$ref: "#/components/schemas/Health"}}}}
+        "503": {description: Database unavailable, content: {application/json: {schema: {$ref: "#/components/schemas/Health"}}}}
+  /login:
+    post:
+      tags: [Auth]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id_number, password]
+              properties:
+                id_number: {type: string, maxLength: 30, example: STU-0001}
+                password: {type: string, maxLength: 128, format: password}
+      responses:
+        "200":
+          description: Session created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: {type: boolean}
+                  token: {type: string, description: Bearer token (keep secret)}
+                  expires_in: {type: integer, example: 900}
+                  user: {$ref: "#/components/schemas/User"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+  /logout:
+    post:
+      tags: [Auth]
+      requestBody: {$ref: "#/components/requestBodies/Empty"}
+      responses:
+        "200": {$ref: "#/components/responses/Ok"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+  /me:
+    get:
+      tags: [Auth]
+      responses:
+        "200": {description: Current user}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+  /summary:
+    get:
+      tags: [Reports]
+      responses:
+        "200":
+          description: Status counts
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total: {type: integer}
+                  available: {type: integer}
+                  reserved: {type: integer}
+                  approved: {type: integer}
+                  overdue: {type: integer}
+                  manual_review: {type: integer}
+                  mine: {type: object, description: Student only, additionalProperties: {type: integer}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+  /activities:
+    get:
+      tags: [Activities]
+      parameters:
+        - {name: status, in: query, schema: {type: string, enum: [available, reserved, approved]}}
+        - {name: mine, in: query, schema: {type: string, enum: ["1"]}, description: Only activities assigned to the caller}
+      responses:
+        "200":
+          description: Activity list (purpose/remarks hidden on other students' reservations)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  activities: {type: array, items: {$ref: "#/components/schemas/Activity"}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+    post:
+      tags: [Activities]
+      summary: Create an available slot (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title, venue, activity_date, start_time, end_time]
+              properties:
+                title: {type: string, maxLength: 150}
+                venue: {type: string, maxLength: 120}
+                description: {type: string, maxLength: 1000}
+                activity_date: {type: string, format: date}
+                start_time: {type: string, example: "08:00"}
+                end_time: {type: string, example: "12:00"}
+      responses:
+        "201": {$ref: "#/components/responses/ActivityResult"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "409": {$ref: "#/components/responses/Conflict"}
+  /reserve:
+    post:
+      tags: [Activities]
+      summary: Student reserves an available slot and becomes the assigned student
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [activity_id, org_id, purpose]
+              properties:
+                activity_id: {type: integer, minimum: 1}
+                org_id: {type: integer, minimum: 1}
+                purpose: {type: string, maxLength: 500}
+      responses:
+        "200": {$ref: "#/components/responses/ActivityResult"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "409": {$ref: "#/components/responses/Conflict"}
+  /cancel:
+    post:
+      tags: [Activities]
+      summary: Student cancels own pending reservation
+      requestBody: {$ref: "#/components/requestBodies/ActivityId"}
+      responses:
+        "200": {$ref: "#/components/responses/ActivityResult"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "409": {$ref: "#/components/responses/Conflict"}
+  /revise:
+    post:
+      tags: [Activities]
+      summary: Student resubmits purpose; proposal_version + 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [activity_id, purpose]
+              properties:
+                activity_id: {type: integer, minimum: 1}
+                purpose: {type: string, maxLength: 500}
+      responses:
+        "200": {$ref: "#/components/responses/ActivityResult"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "409": {$ref: "#/components/responses/Conflict"}
+  /approve:
+    post:
+      tags: [Approval]
+      requestBody: {$ref: "#/components/requestBodies/ActivityRemarks"}
+      responses:
+        "200": {$ref: "#/components/responses/ActivityResult"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "409": {$ref: "#/components/responses/Conflict"}
+  /reject:
+    post:
+      tags: [Approval]
+      summary: Reject a reservation; slot returns to available
+      requestBody: {$ref: "#/components/requestBodies/ActivityRemarks"}
+      responses:
+        "200": {$ref: "#/components/responses/ActivityResult"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "409": {$ref: "#/components/responses/Conflict"}
+  /revoke:
+    post:
+      tags: [Approval]
+      summary: Return an approved activity to reserved
+      requestBody: {$ref: "#/components/requestBodies/ActivityId"}
+      responses:
+        "200": {$ref: "#/components/responses/ActivityResult"}
+        "409": {$ref: "#/components/responses/Conflict"}
+  /assign:
+    post:
+      tags: [Approval]
+      summary: Admin assigns a student directly
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [activity_id, student_id, status]
+              properties:
+                activity_id: {type: integer, minimum: 1}
+                student_id: {type: integer, minimum: 1}
+                org_id: {type: integer, minimum: 1}
+                status: {type: string, enum: [reserved, approved]}
+      responses:
+        "200": {$ref: "#/components/responses/ActivityResult"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+  /deadline:
+    post:
+      tags: [Approval]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [activity_id, approval_deadline]
+              properties:
+                activity_id: {type: integer, minimum: 1}
+                approval_deadline: {type: string, format: date}
+      responses:
+        "200": {$ref: "#/components/responses/ActivityResult"}
+        "409": {$ref: "#/components/responses/Conflict"}
+  /automation/run:
+    post:
+      tags: [Automation]
+      summary: Simulated approval reminder with bounded retry (max 3)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [activity_id, mode]
+              properties:
+                activity_id: {type: integer, minimum: 1}
+                mode: {type: string, enum: [normal, transient, permanent]}
+      responses:
+        "200":
+          description: Automation result
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  event_type: {type: string, enum: [approval_reminder, overdue_escalation]}
+                  attempts: {type: integer}
+                  result: {type: string, enum: [success, manual_review]}
+                  recovered: {type: boolean}
+        "409": {$ref: "#/components/responses/Conflict"}
+  /automation/release-expired:
+    post:
+      tags: [Automation]
+      requestBody: {$ref: "#/components/requestBodies/Empty"}
+      responses:
+        "200": {description: "{ok, released: n}"}
+  /events:
+    get:
+      tags: [Reports]
+      parameters:
+        - {name: activity_id, in: query, schema: {type: integer}}
+      responses:
+        "200": {description: Latest 200 events (students see only their own activities)}
+  /organizations:
+    get:
+      tags: [Reports]
+      responses:
+        "200": {description: Organization list}
+  /students:
+    get:
+      tags: [Reports]
+      summary: Admin only
+      responses:
+        "200": {description: Active students}
+        "403": {$ref: "#/components/responses/Forbidden"}
+components:
+  securitySchemes:
+    bearerAuth: {type: http, scheme: bearer}
+  requestBodies:
+    Empty:
+      content: {application/json: {schema: {type: object}}}
+    ActivityId:
+      required: true
+      content:
+        application/json:
+          schema: {type: object, required: [activity_id], properties: {activity_id: {type: integer, minimum: 1}}}
+    ActivityRemarks:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [activity_id]
+            properties:
+              activity_id: {type: integer, minimum: 1}
+              remarks: {type: string, maxLength: 255}
+  responses:
+    Ok: {description: OK}
+    ActivityResult:
+      description: Updated activity
+      content:
+        application/json:
+          schema: {type: object, properties: {ok: {type: boolean}, activity: {$ref: "#/components/schemas/Activity"}}}
+    BadRequest: {description: Invalid input, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+    Unauthorized: {description: Missing, invalid, expired or revoked token, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+    Forbidden: {description: Wrong role or not the owner, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+    NotFound: {description: Not found, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+    Conflict: {description: Wrong status or schedule conflict, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+  schemas:
+    Error:
+      type: object
+      properties: {ok: {type: boolean, example: false}, error: {type: string}}
+    Health:
+      type: object
+      properties:
+        ok: {type: boolean}
+        mode: {type: string}
+        database: {type: string, enum: [up, down]}
+        transport: {type: string, enum: [https, http-local-only]}
+        time: {type: string}
+    User:
+      type: object
+      properties:
+        user_id: {type: integer}
+        id_number: {type: string}
+        full_name: {type: string}
+        role: {type: string, enum: [student, admin]}
+        org_id: {type: integer, nullable: true}
+    Activity:
+      type: object
+      properties:
+        activity_id: {type: integer}
+        title: {type: string}
+        description: {type: string, nullable: true}
+        venue: {type: string}
+        activity_date: {type: string, format: date}
+        start_time: {type: string, example: "08:00"}
+        end_time: {type: string, example: "12:00"}
+        status: {type: string, enum: [available, reserved, approved]}
+        assigned_student_id: {type: integer, nullable: true}
+        assigned_student: {type: string, nullable: true}
+        assigned_student_id_number: {type: string, nullable: true}
+        org_id: {type: integer, nullable: true}
+        org_acronym: {type: string, nullable: true}
+        purpose: {type: string, nullable: true}
+        proposal_version: {type: integer}
+        reserved_at: {type: string, nullable: true}
+        approval_deadline: {type: string, format: date, nullable: true}
+        approved_by: {type: string, nullable: true}
+        approved_at: {type: string, nullable: true}
+        remarks: {type: string, nullable: true}

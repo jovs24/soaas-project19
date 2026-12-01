@@ -1,0 +1,42 @@
+# Secrets and local configuration
+.env
+.env.local
+backend/.env.local
+*.env
+!.env.example
+*.pem
+*.key
+*.crt
+certs/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+backend/logs/
+
+# Database dumps (may contain personal data)
+backups/
+*.sql.gz
+dump_*.sql
+
+# Flutter / Dart
+flutter_web/.dart_tool/
+flutter_web/build/
+flutter_web/.flutter-plugins
+flutter_web/.flutter-plugins-dependencies
+flutter_web/.packages
+
+# Local test tools
+chromedriver*/
+chromedriver.exe
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/tasks.json
+evidence/requests/
+evidence/_scratch/
+.idea/
