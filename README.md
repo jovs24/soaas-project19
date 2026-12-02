@@ -1,6 +1,6 @@
 # Student Organization Activity Approval System (SOAAS)
 
-Flutter Web + Python API + **MySQL**. Built across Weeks 13–17.
+Flutter Web + Python API + **MySQL**. Built across Weeks 13–17; Week 18 final portfolio in `docs/week18/`.
 
 Student organizations reserve activity slots and the Office of Student Affairs (admin) approves them. Every activity has one of three statuses and an **assigned student**:
 
@@ -30,8 +30,8 @@ Flutter Web (Chrome)  ──JSON over HTTP/HTTPS──▶  Python API (127.0.0.1
 | `backend/` | `server.py` (API), `db.py`, `seed.py` (demo accounts), `test_api.py` (31 tests), `test_security.py` (11 checks) |
 | `flutter_web/` | Flutter Web client, widget test, browser integration test |
 | `scripts/` | Week 16 load test, health monitor, resource monitor, MySQL backup/restore |
-| `docs/week13` … `docs/week17` | Weekly design notes, plans, OpenAPI spec |
-| `evidence/` | Put your screenshots here (`W13_E01.png`, …) |
+| `docs/week13` … `docs/week18` | Weekly design notes, plans, OpenAPI spec, demo script and evidence map |
+| `evidence/` | Screenshots captured during testing (`W13_E01` … `W17_14_…`) |
 
 ## Setup (Windows + XAMPP)
 
